@@ -1,0 +1,23 @@
+# Ignorar a pasta do Ambiente Virtual (MUITO IMPORTANTE)
+venv/
+
+# Ignorar o Cofre de Senhas (SEGURANÇA)
+.streamlit/secrets.toml
+
+# Ignorar os Bancos de Dados e Planilhas com seus dados reais de trabalho
+*.db
+*.xlsm
+*.xlsx
+
+# Ignorar arquivos temporários do Python
+__pycache__/
+*.pyc
+
+# Next.js / Web
+web/node_modules/
+web/.next/
+web/.env.local
+
+# Atalho local Windows
+"Banco de Horas.bat"
+Banco de Horas.bat
