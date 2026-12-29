@@ -67,6 +67,24 @@ describe("Motor FIFO (engine.ts)", () => {
     expect(res.saldoAposFeriado).toBe(6);
   });
 
+  it("consome Acerto 40h com prioridade zero antes de Tolerância e Feriado", () => {
+    const ganhas: Ganha[] = [
+      { id: 1, data: "2025-12-01", tipo: "Tolerância", horas_trabalhadas: 8, horas_ganhas: 8, saldo_restante: 8, observacao: "" },
+      { id: 2, data: "2025-12-10", tipo: "Feriado", horas_trabalhadas: 8, horas_ganhas: 6, saldo_restante: 6, observacao: "" },
+      { id: 3, data: "2026-01-02", tipo: "Acerto 40h", horas_trabalhadas: 16, horas_ganhas: 16, saldo_restante: 16, observacao: "Acerto RH" },
+    ];
+    const folgas: Folga[] = [
+      { id: 1, data_folga: "2026-01-15", horas_usadas: 8, origem: "", observacao: "" },
+    ];
+
+    const res = recalcularSaldosEOrigens(ganhas, folgas, "2025-11-12");
+    const map = new Map(res.ganhasAtualizadas.map((g) => [g.id, g.saldo_restante]));
+    expect(map.get(3)).toBe(8);
+    expect(map.get(1)).toBe(8);
+    expect(map.get(2)).toBe(6);
+    expect(res.folgasAtualizadas[0].origem).toContain("02/01/2026");
+  });
+
   it("detecta horas antigas acima da validade", () => {
     const ganhas: Ganha[] = [
       { id: 1, data: "2020-01-01", tipo: "Feriado", horas_trabalhadas: 8, horas_ganhas: 6, saldo_restante: 6, observacao: "" },

@@ -113,6 +113,13 @@ export function Dashboard() {
     [ganhas]
   );
   const totalGanhas = totalGozadas + totalRestante;
+  const saldoAcerto = useMemo(
+    () =>
+      ganhas
+        .filter((g) => g.tipo.toUpperCase().includes("ACERTO"))
+        .reduce((s, g) => s + g.saldo_restante, 0),
+    [ganhas]
+  );
   const saldoToler = useMemo(
     () =>
       ganhas
@@ -123,7 +130,7 @@ export function Dashboard() {
   const saldoFeriado = useMemo(
     () =>
       ganhas
-        .filter((g) => !g.tipo.toUpperCase().includes("TOLER"))
+        .filter((g) => !g.tipo.toUpperCase().includes("TOLER") && !g.tipo.toUpperCase().includes("ACERTO"))
         .reduce((s, g) => s + g.saldo_restante, 0),
     [ganhas]
   );
@@ -267,7 +274,7 @@ export function Dashboard() {
       </header>
 
       {/* KPI CARDS */}
-      <section className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+      <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
         {[
           {
             label: "Total Ganhas",
@@ -282,13 +289,19 @@ export function Dashboard() {
             border: "border-t-rose-400",
           },
           {
-            label: "Tolerância (1º)",
+            label: "Acerto 40h (1º)",
+            val: fmtH(saldoAcerto),
+            sub: `${totalRestante > 0 ? Math.round((saldoAcerto / totalRestante) * 100) : 0}% do saldo`,
+            border: "border-t-violet-400",
+          },
+          {
+            label: "Tolerância (2º)",
             val: fmtH(saldoToler),
             sub: `${totalRestante > 0 ? Math.round((saldoToler / totalRestante) * 100) : 0}% do saldo`,
             border: "border-t-emerald-300",
           },
           {
-            label: "Feriados (2º)",
+            label: "Feriados (3º)",
             val: fmtH(saldoFeriado),
             sub: `${totalRestante > 0 ? Math.round((saldoFeriado / totalRestante) * 100) : 0}% do saldo`,
             border: "border-t-sky-400",
@@ -349,7 +362,11 @@ export function Dashboard() {
                   <h2 className="text-base font-semibold text-slate-100 mb-3">
                     🥧 Composição do Saldo
                   </h2>
-                  <DonutSaldo saldoToler={saldoToler} saldoFeriado={saldoFeriado} />
+                  <DonutSaldo
+                    saldoAcerto={saldoAcerto}
+                    saldoToler={saldoToler}
+                    saldoFeriado={saldoFeriado}
+                  />
                 </div>
                 <div className="lg:col-span-7 rounded-2xl bg-[#131B2E]/85 border border-slate-700/50 p-5">
                   <h2 className="text-base font-semibold text-slate-100 mb-3">
@@ -441,7 +458,9 @@ export function Dashboard() {
                           <td className="py-2.5 pr-3">
                             <span
                               className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                                g.tipo === "Tolerância"
+                                g.tipo === "Acerto 40h"
+                                  ? "bg-violet-500/15 text-violet-300"
+                                  : g.tipo === "Tolerância"
                                   ? "bg-emerald-500/15 text-emerald-300"
                                   : "bg-sky-500/15 text-sky-300"
                               }`}
@@ -799,7 +818,9 @@ function ModalGanha({
   onSaved: () => Promise<void>;
 }) {
   const [data, setData] = useState(edit?.data ?? new Date().toISOString().slice(0, 10));
-  const [tipo, setTipo] = useState<"Feriado" | "Tolerância">(edit?.tipo ?? "Feriado");
+  const [tipo, setTipo] = useState<"Feriado" | "Tolerância" | "Acerto 40h">(
+    edit?.tipo ?? "Feriado"
+  );
   const [ht, setHt] = useState(edit?.horas_trabalhadas ?? configs.horas_por_dia);
   const [hg, setHg] = useState(edit?.horas_ganhas ?? configs.horas_padrao_feriado);
   const [obs, setObs] = useState(edit?.observacao ?? "");
@@ -867,16 +888,20 @@ function ModalGanha({
             <select
               value={tipo}
               onChange={(e) => {
-                const t = e.target.value as "Feriado" | "Tolerância";
+                const t = e.target.value as "Feriado" | "Tolerância" | "Acerto 40h";
                 setTipo(t);
                 if (!edit) {
-                  setHg(t === "Tolerância" ? configs.horas_por_dia : configs.horas_padrao_feriado);
+                  setHg(t === "Feriado" ? configs.horas_padrao_feriado : configs.horas_por_dia);
+                  if (t === "Acerto 40h" && !obs) {
+                    setObs("Acerto RH (40h)");
+                  }
                 }
               }}
               className="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm"
             >
-              <option value="Feriado">Feriado</option>
+              <option value="Acerto 40h">Acerto 40h (Prioritário)</option>
               <option value="Tolerância">Tolerância</option>
+              <option value="Feriado">Feriado</option>
             </select>
           </div>
           <div>

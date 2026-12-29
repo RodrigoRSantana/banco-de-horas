@@ -1,7 +1,7 @@
 export interface Ganha {
   id: number;
   data: string; // YYYY-MM-DD
-  tipo: "Feriado" | "Tolerância";
+  tipo: "Feriado" | "Tolerância" | "Acerto 40h";
   horas_trabalhadas: number;
   horas_ganhas: number;
   saldo_restante: number;
@@ -55,7 +55,7 @@ function consumirSaldos(
   saldos: SaldoItem[],
   fData: string,
   horasNecInicial: number,
-  filtroTipo: "TOLER" | "FERIADO" | null = null
+  filtroTipo: "ACERTO" | "TOLER" | "FERIADO" | "NAO_ACERTO" | null = null
 ): { horasNec: number; origem: string } {
   let horasNec = horasNecInicial;
   let origem = "";
@@ -63,8 +63,12 @@ function consumirSaldos(
   for (const item of saldos) {
     if (horasNec <= 0) break;
     const tipoUpper = item.tipo.toUpperCase();
-    if (filtroTipo === "TOLER" && !tipoUpper.includes("TOLER")) continue;
-    if (filtroTipo === "FERIADO" && tipoUpper.includes("TOLER")) continue;
+    const isAcerto = tipoUpper.includes("ACERTO");
+    const isToler = tipoUpper.includes("TOLER");
+    if (filtroTipo === "ACERTO" && !isAcerto) continue;
+    if (filtroTipo === "NAO_ACERTO" && isAcerto) continue;
+    if (filtroTipo === "TOLER" && !isToler) continue;
+    if (filtroTipo === "FERIADO" && (isToler || isAcerto)) continue;
     if (item.saldo > 0 && item.data <= fData) {
       const desc = Math.round(Math.min(horasNec, item.saldo) * 10000) / 10000;
       item.saldo = Math.round((item.saldo - desc) * 10000) / 10000;
@@ -97,8 +101,13 @@ export function recalcularSaldosEOrigens(
     let horasNec = Number(f.horas_usadas);
     let origemTotal = "";
 
+    // Prioridade 0 (sempre 1º a gozar): Acerto 40h
+    const r0 = consumirSaldos(saldos, f.data_folga, horasNec, "ACERTO");
+    horasNec = r0.horasNec;
+    origemTotal += r0.origem;
+
     if (f.data_folga <= dataCorte) {
-      const r = consumirSaldos(saldos, f.data_folga, horasNec, null);
+      const r = consumirSaldos(saldos, f.data_folga, horasNec, "NAO_ACERTO");
       horasNec = r.horasNec;
       origemTotal += r.origem;
     } else {
@@ -143,18 +152,22 @@ export function simularFolga(
   const simRes = folgasAtualizadas.find((f) => f.id === simId)!;
   const saldoMap = new Map(ganhasAtualizadas.map((g) => [g.id, g.saldo_restante]));
 
+  let saldoAcerto = 0;
   let saldoToler = 0;
   let saldoFeriado = 0;
   for (const g of ganhas) {
     const rest = saldoMap.get(g.id) ?? 0;
-    if (g.tipo.toUpperCase().includes("TOLER")) saldoToler += rest;
+    const t = g.tipo.toUpperCase();
+    if (t.includes("ACERTO")) saldoAcerto += rest;
+    else if (t.includes("TOLER")) saldoToler += rest;
     else saldoFeriado += rest;
   }
 
   return {
     origem: simRes.origem,
     faltou: simRes.faltou,
-    saldoAposTotal: Math.round((saldoToler + saldoFeriado) * 100) / 100,
+    saldoAposTotal: Math.round((saldoAcerto + saldoToler + saldoFeriado) * 100) / 100,
+    saldoAposAcerto: Math.round(saldoAcerto * 100) / 100,
     saldoAposToler: Math.round(saldoToler * 100) / 100,
     saldoAposFeriado: Math.round(saldoFeriado * 100) / 100,
   };

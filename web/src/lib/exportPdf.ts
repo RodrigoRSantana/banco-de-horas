@@ -8,11 +8,14 @@ export function exportarExtratoPDF(ganhas: Ganha[], folgas: Folga[], horasPorDia
   const totalGozadas = folgas.reduce((s, f) => s + f.horas_usadas, 0);
   const totalRestante = ganhas.reduce((s, g) => s + g.saldo_restante, 0);
   const totalGanhas = totalGozadas + totalRestante;
+  const saldoAcerto = ganhas
+    .filter((g) => g.tipo.toUpperCase().includes("ACERTO"))
+    .reduce((s, g) => s + g.saldo_restante, 0);
   const saldoToler = ganhas
     .filter((g) => g.tipo.toUpperCase().includes("TOLER"))
     .reduce((s, g) => s + g.saldo_restante, 0);
   const saldoFeriado = ganhas
-    .filter((g) => !g.tipo.toUpperCase().includes("TOLER"))
+    .filter((g) => !g.tipo.toUpperCase().includes("TOLER") && !g.tipo.toUpperCase().includes("ACERTO"))
     .reduce((s, g) => s + g.saldo_restante, 0);
 
   doc.setFontSize(16);
@@ -28,7 +31,10 @@ export function exportarExtratoPDF(ganhas: Ganha[], folgas: Folga[], horasPorDia
       ["Total Ganhas", fmtH(totalGanhas)],
       ["Total Gozadas", fmtH(totalGozadas)],
       ["Saldo Disponível", `${fmtH(totalRestante)} (${fmtDias(totalRestante, horasPorDia)})`],
-      ["Tolerância (1º) / Feriados (2º)", `${fmtH(saldoToler)} / ${fmtH(saldoFeriado)}`],
+      [
+        "Acerto 40h (1º) / Tolerância (2º) / Feriados (3º)",
+        `${fmtH(saldoAcerto)} / ${fmtH(saldoToler)} / ${fmtH(saldoFeriado)}`,
+      ],
     ],
     theme: "grid",
     headStyles: { fillColor: [19, 27, 46] },

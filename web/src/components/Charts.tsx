@@ -4,15 +4,18 @@ import { useMemo, useState } from "react";
 import { Folga, fmtDataBR, fmtH, Ganha } from "@/lib/engine";
 
 export function DonutSaldo({
+  saldoAcerto,
   saldoToler,
   saldoFeriado,
 }: {
+  saldoAcerto: number;
   saldoToler: number;
   saldoFeriado: number;
 }) {
-  const total = saldoToler + saldoFeriado;
+  const total = saldoAcerto + saldoToler + saldoFeriado;
   const radius = 58;
   const circ = 2 * Math.PI * radius;
+  const acertoPct = total > 0 ? saldoAcerto / total : 0;
   const tolerPct = total > 0 ? saldoToler / total : 0;
   const feriadoPct = total > 0 ? saldoFeriado / total : 0;
 
@@ -50,6 +53,16 @@ export function DonutSaldo({
                 strokeDasharray={`${tolerPct * circ} ${circ}`}
                 strokeDashoffset={-(feriadoPct * circ)}
               />
+              <circle
+                cx="80"
+                cy="80"
+                r={radius}
+                fill="none"
+                stroke="#A78BFA"
+                strokeWidth="20"
+                strokeDasharray={`${acertoPct * circ} ${circ}`}
+                strokeDashoffset={-((feriadoPct + tolerPct) * circ)}
+              />
             </>
           )}
         </svg>
@@ -59,18 +72,25 @@ export function DonutSaldo({
         </div>
       </div>
 
-      <div className="space-y-3 text-sm w-full sm:w-auto">
+      <div className="space-y-2.5 text-sm w-full sm:w-auto">
+        <div className="flex items-center justify-between gap-6">
+          <div className="flex items-center gap-2">
+            <span className="w-3 h-3 rounded-full bg-violet-400 inline-block" />
+            <span className="text-slate-300">Acerto 40h (1º)</span>
+          </div>
+          <span className="font-semibold text-slate-100">{fmtH(saldoAcerto)}</span>
+        </div>
         <div className="flex items-center justify-between gap-6">
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-emerald-400 inline-block" />
-            <span className="text-slate-300">Tolerância (1º)</span>
+            <span className="text-slate-300">Tolerância (2º)</span>
           </div>
           <span className="font-semibold text-slate-100">{fmtH(saldoToler)}</span>
         </div>
         <div className="flex items-center justify-between gap-6">
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-sky-400 inline-block" />
-            <span className="text-slate-300">Feriados (2º)</span>
+            <span className="text-slate-300">Feriados (3º)</span>
           </div>
           <span className="font-semibold text-slate-100">{fmtH(saldoFeriado)}</span>
         </div>
@@ -98,22 +118,24 @@ export function DiasAbertosBar({ ganhas }: { ganhas: Ganha[] }) {
     <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
       {abertos.map((item) => {
         const pct = Math.max((item.saldo_restante / maxH) * 100, 6);
-        const isToler = item.tipo.toUpperCase().includes("TOLER");
+        const tipoUp = item.tipo.toUpperCase();
+        const isAcerto = tipoUp.includes("ACERTO");
+        const isToler = tipoUp.includes("TOLER");
+        const textColor = isAcerto ? "text-violet-400" : isToler ? "text-emerald-400" : "text-sky-400";
+        const barColor = isAcerto ? "bg-violet-400" : isToler ? "bg-emerald-400" : "bg-sky-400";
         return (
           <div key={item.id} className="group">
             <div className="flex justify-between text-xs mb-1">
               <span className="text-slate-300 font-medium">
                 {fmtDataBR(item.data)} ·{" "}
-                <span className={isToler ? "text-emerald-400" : "text-sky-400"}>{item.tipo}</span>
+                <span className={textColor}>{item.tipo}</span>
                 {item.observacao ? ` — ${item.observacao}` : ""}
               </span>
               <span className="font-semibold text-slate-100">{fmtH(item.saldo_restante)}</span>
             </div>
             <div className="h-2.5 w-full rounded-full bg-slate-800/80 overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all ${
-                  isToler ? "bg-emerald-400" : "bg-sky-400"
-                }`}
+                className={`h-full rounded-full transition-all ${barColor}`}
                 style={{ width: `${pct}%` }}
               />
             </div>

@@ -5,11 +5,14 @@ export function exportarExcelRH(ganhas: Ganha[], folgas: Folga[], horasPorDia: n
   const totalGozadas = folgas.reduce((s, f) => s + f.horas_usadas, 0);
   const totalRestante = ganhas.reduce((s, g) => s + g.saldo_restante, 0);
   const totalGanhas = totalGozadas + totalRestante;
+  const saldoAcerto = ganhas
+    .filter((g) => g.tipo.toUpperCase().includes("ACERTO"))
+    .reduce((s, g) => s + g.saldo_restante, 0);
   const saldoToler = ganhas
     .filter((g) => g.tipo.toUpperCase().includes("TOLER"))
     .reduce((s, g) => s + g.saldo_restante, 0);
   const saldoFeriado = ganhas
-    .filter((g) => !g.tipo.toUpperCase().includes("TOLER"))
+    .filter((g) => !g.tipo.toUpperCase().includes("TOLER") && !g.tipo.toUpperCase().includes("ACERTO"))
     .reduce((s, g) => s + g.saldo_restante, 0);
 
   const resumo = [
@@ -18,8 +21,9 @@ export function exportarExcelRH(ganhas: Ganha[], folgas: Folga[], horasPorDia: n
     { Indicador: "Total de Horas Gozadas", Valor: fmtH(totalGozadas) },
     { Indicador: "Saldo Disponível (Horas)", Valor: fmtH(totalRestante) },
     { Indicador: "Saldo Disponível (Dias)", Valor: fmtDias(totalRestante, horasPorDia) },
-    { Indicador: "Saldo de Tolerância (1º a gastar)", Valor: fmtH(saldoToler) },
-    { Indicador: "Saldo de Feriados (2º a gastar)", Valor: fmtH(saldoFeriado) },
+    { Indicador: "Saldo de Acerto 40h (1º a gastar)", Valor: fmtH(saldoAcerto) },
+    { Indicador: "Saldo de Tolerância (2º a gastar)", Valor: fmtH(saldoToler) },
+    { Indicador: "Saldo de Feriados (3º a gastar)", Valor: fmtH(saldoFeriado) },
   ];
 
   const sheetGanhas = [...ganhas]
